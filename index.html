@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Whitestack · Cloud Integration Engineer · Exam Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1c2128;
+    --border: #30363d;
+    --green: #238636;
+    --green-light: #2ea043;
+    --green-glow: #39d353;
+    --blue: #38bdf8;
+    --blue-dim: #1d6c8a;
+    --red: #da3633;
+    --red-light: #f85149;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #484f58;
+    --yellow: #d29922;
+    --purple: #8957e5;
+    --radius: 12px;
+    --radius-lg: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  code, .mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* SCANLINES EFFECT */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* TOP PROGRESS BAR */
+  #progress-bar-container {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 3px;
+    background: var(--border);
+  }
+  #progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--green-glow));
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+    box-shadow: 0 0 8px var(--blue);
+  }
+
+  /* HEADER */
+  #header {
+    position: fixed; top: 3px; left: 0; right: 0; z-index: 99;
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-brand-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green-glow);
+    box-shadow: 0 0 6px var(--green-glow);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .header-brand-text {
+    font-size: 13px; font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+  .header-brand-text span { color: var(--blue); }
+  #header-meta {
+    display: flex; align-items: center; gap: 16px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .meta-pill {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--blue);
+  }
+  #q-counter { font-size: 12px; color: var(--text-muted); }
+
+  /* MAIN LAYOUT */
+  #app {
+    padding-top: 67px;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  /* SCREENS */
+  .screen { display: none; width: 100%; max-width: 780px; padding: 32px 20px 80px; }
+  .screen.active { display: block; }
+  .screen-fade { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* WELCOME SCREEN */
+  #welcome-screen { text-align: center; padding-top: 60px; }
+  .ws-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 11px; font-weight: 600;
+    color: var(--blue);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .ws-title {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .ws-title span { color: var(--blue); }
+  .ws-subtitle {
+    font-size: 15px; color: var(--text-muted);
+    max-width: 520px; margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px; margin-bottom: 40px;
+    text-align: left;
+  }
+  .cat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+  .cat-card:hover { border-color: var(--blue-dim); }
+  .cat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cat-name { font-size: 13px; font-weight: 600; }
+  .cat-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    color: var(--blue);
+    background: rgba(56,189,248,0.1);
+    border-radius: 4px; padding: 2px 6px;
+  }
+  .cat-questions { font-size: 11px; color: var(--text-muted); }
+  .cat-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 10px; }
+  .cat-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--blue), var(--green-glow)); }
+
+  .start-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--green);
+    color: #fff;
+    border: none; cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px; font-weight: 600;
+    padding: 14px 36px;
+    border-radius: var(--radius);
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .start-btn:hover {
+    background: var(--green-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(35,134,54,0.4);
+  }
+  .start-btn svg { width: 18px; height: 18px; }
+
+  /* EXAM SCREEN */
+  #exam-screen { padding-top: 20px; }
+
+  .category-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 6px; padding: 4px 10px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .cat-k8s { background: rgba(56,189,248,0.1); color: var(--blue); border: 1px solid rgba(56,189,248,0.2); }
+  .cat-ans { background: rgba(210,153,34,0.1); color: var(--yellow); border: 1px solid rgba(210,153,34,0.2); }
+  .cat-virt { background: rgba(137,87,229,0.1); color: var(--purple); border: 1px solid rgba(137,87,229,0.2); }
+  .cat-net { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.25); }
+  .cat-linux { background: rgba(35,134,54,0.1); color: var(--green-glow); border: 1px solid rgba(35,134,54,0.2); }
+  .cat-tf { background: rgba(137,87,229,0.15); color: #c084fc; border: 1px solid rgba(137,87,229,0.25); }
+  .cat-git { background: rgba(218,54,51,0.1); color: #fca5a5; border: 1px solid rgba(218,54,51,0.2); }
+
+  .question-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+  .question-card::before {
+    content: '';
+    position: absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--blue), var(--green-glow));
+    opacity: 0.6;
+  }
+  .question-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+  .question-text {
+    font-size: 16px; font-weight: 500;
+    line-height: 1.6; color: var(--text);
+    margin-bottom: 8px;
+  }
+  .question-code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 12px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #79c0ff;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .options-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .option-item {
+    background: var(--bg3);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    cursor: pointer;
+    display: flex; align-items: flex-start; gap: 12px;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .option-item:hover:not(.disabled) {
+    border-color: var(--blue-dim);
+    background: rgba(56,189,248,0.05);
+  }
+  .option-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    width: 22px; height: 22px; min-width: 22px;
+    border-radius: 6px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .option-text { font-size: 14px; line-height: 1.5; padding-top: 1px; }
+  .option-text code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    color: #79c0ff;
+  }
+
+  /* Option states */
+  .option-item.selected {
+    border-color: var(--blue);
+    background: rgba(56,189,248,0.08);
+  }
+  .option-item.selected .option-letter { background: var(--blue); border-color: var(--blue); color: #000; }
+  .option-item.correct {
+    border-color: var(--green-glow);
+    background: rgba(57,211,83,0.08);
+  }
+  .option-item.correct .option-letter { background: var(--green-glow); border-color: var(--green-glow); color: #000; }
+  .option-item.wrong {
+    border-color: var(--red-light);
+    background: rgba(248,81,73,0.08);
+  }
+  .option-item.wrong .option-letter { background: var(--red-light); border-color: var(--red-light); color: #fff; }
+  .option-item.disabled { cursor: default; }
+
+  /* EXPLANATION BOX */
+  .explanation-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-top: 16px;
+    display: none;
+    animation: slideDown 0.3s ease;
+  }
+  .explanation-box.show { display: block; }
+  .explanation-box.correct-exp { border-left-color: var(--green-glow); }
+  .explanation-box.wrong-exp { border-left-color: var(--red-light); }
+  @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+  .exp-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .exp-icon { font-size: 16px; }
+  .exp-title { font-size: 13px; font-weight: 700; color: var(--blue); letter-spacing: 0.03em; }
+  .exp-title.correct-title { color: var(--green-glow); }
+  .exp-title.wrong-title { color: var(--red-light); }
+  .exp-text { font-size: 13px; line-height: 1.7; color: var(--text-muted); }
+  .exp-text code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 6px;
+    font-size: 12px; color: #79c0ff;
+  }
+  .exp-text strong { color: var(--text); }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    display: none;
+    margin-top: 16px;
+    padding: 12px 28px;
+    background: var(--bg3);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover {
+    border-color: var(--blue);
+    background: rgba(56,189,248,0.08);
+    color: var(--blue);
+  }
+  .next-btn.finish { background: var(--green); border-color: var(--green); color: #fff; }
+  .next-btn.finish:hover { background: var(--green-light); }
+
+  /* RESULTS SCREEN */
+  #results-screen { padding-top: 20px; }
+
+  .results-hero {
+    text-align: center;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 36px 28px;
+    margin-bottom: 24px;
+    position: relative; overflow: hidden;
+  }
+  .results-hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at top, rgba(56,189,248,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .score-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: conic-gradient(var(--green-glow) var(--score-deg, 0deg), var(--border) 0deg);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    position: relative;
+  }
+  .score-circle::before {
+    content: '';
+    position: absolute; inset: 8px;
+    background: var(--bg2);
+    border-radius: 50%;
+  }
+  .score-inner {
+    position: relative; z-index: 1;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+  }
+  .score-pct { font-size: 28px; font-weight: 700; color: var(--text); }
+  .score-label { font-size: 10px; color: var(--text-muted); }
+  .results-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .results-subtitle { font-size: 14px; color: var(--text-muted); }
+  .results-stats {
+    display: flex; gap: 20px; justify-content: center; margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-item { text-align: center; }
+  .stat-value { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-item.green .stat-value { color: var(--green-glow); }
+  .stat-item.red .stat-value { color: var(--red-light); }
+  .stat-item.blue .stat-value { color: var(--blue); }
+
+  .cat-results { margin-bottom: 24px; }
+  .cat-results-title {
+    font-size: 14px; font-weight: 600;
+    color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 14px;
+  }
+  .cat-result-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+  }
+  .cat-result-name { font-size: 13px; font-weight: 500; flex: 1; min-width: 0; }
+  .cat-result-bar-wrap { flex: 2; min-width: 0; }
+  .cat-result-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .cat-result-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .cat-result-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 700;
+    min-width: 40px; text-align: right;
+  }
+  .bar-excellent { background: var(--green-glow); }
+  .bar-good { background: var(--blue); }
+  .bar-avg { background: var(--yellow); }
+  .bar-poor { background: var(--red-light); }
+
+  .results-actions {
+    display: flex; gap: 12px; flex-wrap: wrap;
+  }
+  .action-btn {
+    flex: 1; min-width: 160px;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none;
+    transition: all 0.2s;
+  }
+  .action-btn.primary { background: var(--green); color: #fff; }
+  .action-btn.primary:hover { background: var(--green-light); transform: translateY(-1px); }
+  .action-btn.secondary { background: var(--bg3); color: var(--text); border: 1.5px solid var(--border); }
+  .action-btn.secondary:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* REVIEW SCREEN */
+  #review-screen { padding-top: 20px; }
+  .review-title { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+  .review-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+  .review-item-header { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .review-q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text-dim);
+  }
+  .review-q-text { font-size: 14px; font-weight: 500; margin-bottom: 12px; line-height: 1.5; }
+  .review-answers { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .review-answer {
+    font-size: 13px; padding: 8px 12px;
+    border-radius: 6px; border: 1px solid transparent;
+  }
+  .review-answer.user-wrong { background: rgba(248,81,73,0.1); border-color: rgba(248,81,73,0.3); color: var(--red-light); }
+  .review-answer.correct-ans { background: rgba(57,211,83,0.1); border-color: rgba(57,211,83,0.3); color: var(--green-glow); }
+  .review-answer-label { font-size: 11px; opacity: 0.7; margin-bottom: 2px; }
+  .review-exp { font-size: 13px; color: var(--text-muted); line-height: 1.6; border-top: 1px solid var(--border); padding-top: 12px; }
+  .review-exp code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px; font-size: 12px; color: #79c0ff;
+  }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--bg3); border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 20px;
+    color: var(--text); font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-bottom: 24px;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    #header { padding: 10px 14px; }
+    .screen { padding: 16px 12px 60px; }
+    .question-card { padding: 20px 16px; }
+    .categories-grid { grid-template-columns: 1fr 1fr; }
+    .results-stats { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="progress-bar-container"><div id="progress-bar"></div></div>
+
+<header id="header">
+  <div class="header-brand">
+    <div class="header-brand-dot"></div>
+    <div class="header-brand-text"><span>Whitestack</span> · Cloud Integration Engineer</div>
+  </div>
+  <div id="header-meta">
+    <span id="q-counter" class="meta-pill" style="display:none">Q 0/100</span>
+    <span class="meta-pill" id="timer-badge" style="display:none">⏱ 0:00</span>
+  </div>
+</header>
+
+<div id="app">
+
+  <!-- WELCOME SCREEN -->
+  <div id="welcome-screen" class="screen active screen-fade">
+    <div class="ws-badge">📡 Simulador de Examen</div>
+    <h1 class="ws-title">Cloud Integration<br><span>Engineer</span> · Exam</h1>
+    <p class="ws-subtitle">100 preguntas técnicas de opción múltiple. Evalúa tu preparación para el cargo en Whitestack. Incluye explicaciones detalladas del profesor al responder cada pregunta.</p>
+
+    <div class="categories-grid" id="cat-grid"></div>
+
+    <button class="start-btn" onclick="startExam()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Iniciar Examen
+    </button>
+  </div>
+
+  <!-- EXAM SCREEN -->
+  <div id="exam-screen" class="screen screen-fade">
+    <div id="category-tag-wrap"></div>
+    <div class="question-card" id="question-card">
+      <div class="question-number" id="q-number"></div>
+      <div class="question-text" id="q-text"></div>
+      <div id="q-code-block" class="question-code" style="display:none"></div>
+      <ul class="options-list" id="options-list"></ul>
+      <div class="explanation-box" id="explanation-box">
+        <div class="exp-header">
+          <span class="exp-icon" id="exp-icon"></span>
+          <span class="exp-title" id="exp-title"></span>
+        </div>
+        <div class="exp-text" id="exp-text"></div>
+      </div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta →</button>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="results-screen" class="screen screen-fade">
+    <div class="results-hero">
+      <div class="score-circle" id="score-circle">
+        <div class="score-inner">
+          <div class="score-pct" id="score-pct">0%</div>
+          <div class="score-label">SCORE</div>
+        </div>
+      </div>
+      <div class="results-title" id="results-verdict"></div>
+      <div class="results-subtitle">Whitestack · Cloud Integration Engineer Assessment</div>
+      <div class="results-stats">
+        <div class="stat-item green"><div class="stat-value" id="stat-correct">0</div><div class="stat-label">Correctas</div></div>
+        <div class="stat-item red"><div class="stat-value" id="stat-wrong">0</div><div class="stat-label">Incorrectas</div></div>
+        <div class="stat-item blue"><div class="stat-value" id="stat-time">0</div><div class="stat-label">Minutos</div></div>
+      </div>
+    </div>
+
+    <div class="cat-results">
+      <div class="cat-results-title">Rendimiento por Categoría</div>
+      <div id="cat-results-list"></div>
+    </div>
+
+    <div class="results-actions">
+      <button class="action-btn secondary" onclick="showReview()">📋 Revisar Errores</button>
+      <button class="action-btn primary" onclick="restartExam()">🔄 Reiniciar Examen</button>
+    </div>
+  </div>
+
+  <!-- REVIEW SCREEN -->
+  <div id="review-screen" class="screen screen-fade">
+    <button class="back-btn" onclick="showResults()">← Volver a Resultados</button>
+    <div class="review-title">📋 Revisión de Respuestas Incorrectas</div>
+    <div id="review-list"></div>
+  </div>
+
+</div>
+
+<script>
+const CATEGORIES = [
+  { id:'k8s',   name:'Kubernetes',        pct:20, count:20, cssClass:'cat-k8s',   color:'#38bdf8' },
+  { id:'ans',   name:'Ansible',           pct:15, count:15, cssClass:'cat-ans',   color:'#d29922' },
+  { id:'virt',  name:'Virtualización',    pct:15, count:15, cssClass:'cat-virt',  color:'#8957e5' },
+  { id:'net',   name:'Networking',        pct:20, count:20, cssClass:'cat-net',   color:'#7dd3fc' },
+  { id:'linux', name:'Linux & Scripting', pct:10, count:10, cssClass:'cat-linux', color:'#39d353' },
+  { id:'tf',    name:'Terraform',         pct:10, count:10, cssClass:'cat-tf',    color:'#c084fc' },
+  { id:'git',   name:'Git & GitOps',      pct:10, count:10, cssClass:'cat-git',   color:'#fca5a5' },
+];
+
+const QUESTIONS_RAW = [
+// ─── AUTO-REDISTRIBUTED ANSWERS ───
+{cat:'k8s',q:'¿Qué comando de kubectl muestra los detalles de un pod incluyendo sus eventos?',opts:['kubectl get pod <name>','kubectl describe pod <name>','kubectl logs pod <name>','kubectl inspect pod <name>'],ans:1,exp:'<strong>kubectl describe pod</strong> es el comando clave para troubleshooting. Muestra el estado detallado del pod, los contenedores, las condiciones, los eventos recientes y los mensajes de error. Es la primera herramienta que debe usar un Cloud Engineer cuando un pod no levanta correctamente.'},
+{cat:'k8s',q:'Un pod está en estado <code>CrashLoopBackOff</code>. ¿Cuál es el primer paso de diagnóstico?',opts:['Eliminar y recrear el pod','Ejecutar kubectl logs <pod-name> y kubectl describe pod <pod-name>','Reiniciar el nodo worker','Aumentar los resources.limits del contenedor'],ans:1,exp:'<code>CrashLoopBackOff</code> indica que el contenedor arranca y falla repetidamente. <strong>kubectl logs</strong> muestra la salida del último intento y <strong>kubectl describe</strong> muestra los eventos y el exit code. Juntos revelan si es un error de configuración, dependencia o código de aplicación.'},
+{cat:'k8s',q:'¿Cuál es la diferencia entre un Deployment y un StatefulSet?',opts:['Son equivalentes, solo cambia el nombre','StatefulSet solo se usa para bases de datos NoSQL','Deployment usa ReplicaSets; StatefulSet no escala','StatefulSet garantiza identidad de red y almacenamiento estable por pod; Deployment no'],ans:3,exp:'Los <strong>StatefulSets</strong> proveen: (1) nombres de pod predecibles (<code>pod-0</code>, <code>pod-1</code>...), (2) volumenes PVC propios por pod que persisten al re-despliegue, y (3) orden de inicio/apagado garantizado. Son esenciales para bases de datos, Kafka, Zookeeper y otros servicios con estado.'},
+{cat:'k8s',q:'¿Qué hace un `liveness probe` en Kubernetes?',opts:['Le indica a K8s si reiniciar el contenedor cuando el proceso está muerto o bloqueado','Verifica si el pod tiene recursos suficientes','Define el tiempo de arranque del pod','Verifica si el pod puede recibir tráfico'],ans:0,exp:'Un <strong>liveness probe</strong> monitorea si la aplicación dentro del contenedor sigue "viva". Si falla repetidamente (según <code>failureThreshold</code>), Kubernetes reinicia el contenedor. Se diferencia del <strong>readiness probe</strong> (que controla el tráfico) y del <strong>startup probe</strong> (que protege aplicaciones lentas al inicio).'},
+{cat:'k8s',q:'¿Cuándo se utiliza un `init-container`?',opts:['Para limitar el uso de CPU del pod','Para healthchecks periódicos del contenedor principal','Para ejecutar tareas que deben completarse ANTES que el contenedor principal arranque','Para reiniciar el pod automáticamente'],ans:2,exp:'Los <strong>init-containers</strong> son contenedores que corren secuencialmente hasta completarse antes de que los contenedores principales arranquen. Casos de uso: esperar a que una base de datos esté lista, clonar un repositorio, configurar permisos de volúmenes o aplicar migraciones de schema. Son críticos en despliegues de misión crítica para garantizar dependencias.'},
+{cat:'k8s',q:'En un archivo de Helm chart, ¿qué archivo define los valores por defecto?',opts:['Chart.yaml','templates/deployment.yaml','values.yaml','helpers.tpl'],ans:2,exp:'<strong>values.yaml</strong> contiene los valores default de un chart de Helm. Al instalar, se puede sobreescribir con <code>--set key=value</code> o con <code>-f custom-values.yaml</code>. El archivo <code>Chart.yaml</code> contiene metadata (nombre, versión, descripción). Los templates usan <code>{{ .Values.key }}</code> para referenciar estos valores.'},
+{cat:'k8s',q:'¿Qué es una StorageClass en Kubernetes?',opts:['Un tipo de volumen que define cómo se provisiona dinámicamente el almacenamiento','Una política de red para pods','Un tipo de secreto para credenciales de storage','Una clase de nodo worker con discos especiales'],ans:0,exp:'Una <strong>StorageClass</strong> define el "tipo" de almacenamiento disponible: el provisioner (AWS EBS, Ceph, NFS...), parámetros de performance y la política de reclamación (<code>Retain</code> o <code>Delete</code>). Cuando un PVC la referencia, Kubernetes aprovisiona el PV automáticamente. En OpenStack es común usar <code>cinder.csi.openstack.org</code> como provisioner.'},
+{cat:'k8s',q:'Un pod queda en estado `Pending`. ¿Cuál es la causa MÁS probable?',opts:['El contenedor tiene un bug de código','El servicio de Kubernetes API está caído','No hay nodo con recursos suficientes (CPU/memoria) para schedulear el pod','Los secrets del pod están corruptos'],ans:2,exp:'El estado <strong>Pending</strong> generalmente significa que el scheduler no encontró un nodo adecuado. Causas: recursos insuficientes, <code>nodeSelector</code> o <code>affinity</code> sin match, taints sin tolerations, o PVCs sin PV disponible. <code>kubectl describe pod</code> mostrará en los eventos el mensaje exacto del scheduler.'},
+{cat:'k8s',q:'¿Cuál es el propósito de un `PersistentVolumeClaim` (PVC)?',opts:['Solicitar almacenamiento persistente de un PV o StorageClass','Reclamar CPU reservada para un namespace','Reclamar recursos de GPU en el cluster','Asignar IPs fijas a pods'],ans:0,exp:'Un <strong>PVC</strong> es una solicitud de almacenamiento por parte del usuario. Especifica tamaño, modo de acceso (<code>ReadWriteOnce</code>, <code>ReadWriteMany</code>) y opcionalmente una StorageClass. Kubernetes hace binding con un PV que satisfaga los requerimientos. El dato persiste aunque el pod sea destruido y recreado.'},
+{cat:'k8s',q:'¿Qué diferencia hay entre `kubectl apply` y `kubectl create`?',opts:['Son idénticos en todos los casos','apply no funciona con archivos YAML','create es más seguro para producción','apply es idempotente y gestiona cambios incrementales; create falla si el recurso ya existe'],ans:3,exp:'<strong>kubectl apply</strong> implementa "declarative management": compara el estado deseado del YAML con el estado actual y aplica solo las diferencias. Es idempotente. <strong>kubectl create</strong> es imperativo y lanza error si el recurso existe. En entornos de producción y GitOps siempre se usa <code>apply</code> (o ArgoCD/Flux que lo hacen por debajo).'},
+{cat:'k8s',q:'¿Qué hace el campo `readinessProbe` en un pod?',opts:['Reinicia el contenedor si falla','Mide el uso de CPU del pod','Controla si el pod recibe tráfico del Service/LoadBalancer','Define el tiempo máximo de startup'],ans:2,exp:'La <strong>readiness probe</strong> controla si el pod es incluido en el pool de endpoints de un Service. Si falla, el pod se retira del balanceo pero NO se reinicia. Útil cuando la app necesita tiempo para cargar caché o conectarse a bases de datos. A diferencia del liveness probe, un fallo no causa reinicio del contenedor.'},
+{cat:'k8s',q:'En un YAML de Kubernetes, ¿qué hace el campo `resources.requests`?',opts:['Indica al scheduler cuántos recursos debe reservar para el pod','Define el límite máximo de CPU y memoria que el pod puede usar','Solicita recursos adicionales de nodos externos','Define la prioridad del pod en el namespace'],ans:0,exp:'<strong>resources.requests</strong> le dice al scheduler cuántos recursos necesita el pod para funcionar. El scheduler solo coloca el pod en nodos donde esos recursos estén disponibles. <strong>resources.limits</strong> define el máximo que puede usar. Sin requests configurados, el scheduler no puede hacer decisiones de placement correctas, lo cual es un antipatrón en producción.'},
+{cat:'k8s',q:'¿Cómo se realiza un rollback en Kubernetes después de un deployment fallido?',opts:['Editando manualmente el YAML del Deployment','kubectl delete deployment y recrear','kubectl rollout undo deployment/<name>','kubectl restart deployment/<name>'],ans:2,exp:'<strong>kubectl rollout undo deployment/[name]</strong> revierte al ReplicaSet anterior, que tiene la imagen y configuración del despliegue previo exitoso. Se puede ver el historial con <code>kubectl rollout history deployment/[name]</code> y hacer rollback a una revisión específica con <code>--to-revision=N</code>. Es el mecanismo de recuperación rápida en producción.'},
+{cat:'k8s',q:'¿Qué es un `DaemonSet` en Kubernetes?',opts:['Un tipo de Deployment que garantiza exactamente 3 réplicas','Un tipo de Job que se ejecuta una sola vez','Un controlador que garantiza que UN pod corra en CADA nodo del cluster','Un ReplicaSet con autoescalado horizontal'],ans:2,exp:'Un <strong>DaemonSet</strong> garantiza que una copia del pod corra en todos (o en un subconjunto) de los nodos. Casos de uso clásicos: agentes de monitoreo (Datadog, Prometheus node-exporter), recolectores de logs (Fluentd), y herramientas de networking (Calico, Weave). Cuando se agrega un nodo al cluster, el DaemonSet automáticamente despliega el pod en él.'},
+{cat:'k8s',q:'¿Para qué se usa el flag `--dry-run=client` en kubectl?',opts:['Para ejecutar el comando en un cluster de testing','Para simular la carga de trabajo en el cluster','Para validar el YAML sin aplicar los cambios al cluster','Para ver el diff entre el estado actual y el deseado'],ans:2,exp:'<code>--dry-run=client</code> valida el manifest localmente (sintaxis, campos requeridos) sin enviarlo al API server. Combinado con <code>-o yaml</code> es extremadamente útil para generar templates: <code>kubectl create deployment nginx --image=nginx --dry-run=client -o yaml > deploy.yaml</code>. Esencial en pipelines CI/CD para validar manifests antes de aplicar.'},
+{cat:'k8s',q:'¿Qué diferencia hay entre un `ConfigMap` y un `Secret`?',opts:['Son idénticos en funcionalidad','ConfigMap almacena datos no sensibles en texto plano; Secret almacena datos sensibles en base64 (y puede ser encriptado)','Secret es más rápido de acceder','ConfigMap solo funciona para configuración de red'],ans:1,exp:'<strong>ConfigMaps</strong> almacenan configuración no sensible (ej: URLs, flags). <strong>Secrets</strong> almacenan datos sensibles (contraseñas, tokens, certificados) codificados en base64. En producción, los Secrets se integran con gestores externos (Vault, AWS Secrets Manager) mediante operadores como External Secrets Operator para evitar almacenar secretos en base64 en etcd.'},
+{cat:'k8s',q:'Un contenedor usa `command: ["/bin/sh", "-c", "sleep 3600"]` en su spec. ¿Para qué se usa esto típicamente?',opts:['Para healthchecks automáticos','Para mantener el contenedor vivo durante debugging sin correr la aplicación real','Para limitar el tiempo de ejecución del pod','Para ejecutar scripts de inicialización'],ans:1,exp:'Este patrón es el clásico "debug pod" o "sleep pod". Se usa para: entrar al contenedor con <code>kubectl exec -it pod -- /bin/sh</code> y debugear el filesystem, resolver DNS, probar conectividad, o inspeccionar variables de entorno. En troubleshooting de producción es una técnica fundamental para diagnóstico sin interrumpir otros servicios.'},
+{cat:'k8s',q:'¿Qué hace `kubectl port-forward pod/<name> 8080:80`?',opts:['Crea una regla de firewall en el nodo','Cambia el puerto del Service asociado al pod','Expone el pod como un LoadBalancer en el puerto 8080','Crea un túnel TCP desde el puerto 8080 local al puerto 80 del pod'],ans:3,exp:'<strong>kubectl port-forward</strong> crea un túnel TCP desde tu máquina local al pod (o service) sin necesitar un Service de tipo NodePort o LoadBalancer. Es imprescindible para debugging: acceder a una app internamente, testear APIs directamente en el pod, o conectarse a bases de datos en el cluster. Ideal para entornos de misión crítica sin exponer puertos innecesariamente.'},
+{cat:'k8s',q:'¿Qué es un `Helm Release`?',opts:['Un tag de versión en el repositorio de Helm','Un tipo de Secret que almacena la configuración de Helm','Un archivo de configuración de Helm','Una instancia de un chart de Helm desplegada en el cluster con un nombre único'],ans:3,exp:'Un <strong>Helm Release</strong> es una instancia de un chart instalada en el cluster con un nombre específico. Puedes tener múltiples releases del mismo chart (ej: <code>helm install prod-db bitnami/postgresql</code> y <code>helm install staging-db bitnami/postgresql</code>). Helm almacena el estado de cada release como un Secret en el namespace, lo que permite upgrades y rollbacks.'},
+{cat:'k8s',q:'¿Qué indica el estado `OOMKilled` en un contenedor?',opts:['El contenedor se detuvo voluntariamente','El contenedor fue terminado porque excedió su límite de memoria','El contenedor no pudo montar un volumen','El contenedor perdió conectividad de red'],ans:1,exp:'<strong>OOMKilled</strong> (Out Of Memory Killed) significa que el contenedor superó su <code>resources.limits.memory</code> y el kernel Linux lo terminó con SIGKILL. La solución puede ser: aumentar el límite de memoria, optimizar la aplicación para usar menos memoria, o identificar un memory leak. Se puede ver el detalle con <code>kubectl describe pod</code> y verificar el campo "Last State".'},
+{cat:'ans',q:'¿Cuál es la estructura típica de un rol de Ansible?',opts:['Un único archivo YAML con todas las tareas','Directorios: tasks/, handlers/, vars/, defaults/, templates/, files/, meta/','Solo tasks/ y vars/ son requeridos por la especificación','Un archivo main.yml en la raíz del proyecto'],ans:1,exp:'La <strong>estructura de un rol Ansible</strong> es una convención que permite reutilización y modularidad. Los más importantes: <code>tasks/main.yml</code> (lógica principal), <code>defaults/main.yml</code> (variables con menor precedencia, sobreescribibles), <code>vars/main.yml</code> (variables de mayor precedencia), <code>handlers/main.yml</code> (acciones tras notificación) y <code>templates/</code> (archivos Jinja2).'},
+{cat:'ans',q:'¿Cuál es la diferencia entre `vars/main.yml` y `defaults/main.yml` en un rol?',opts:['defaults tiene la MENOR precedencia y es fácil de sobreescribir; vars tiene mayor precedencia','Son idénticos en precedencia','vars se usa solo para variables de entorno','defaults solo acepta strings'],ans:0,exp:'En la jerarquía de precedencia de Ansible, <strong>role defaults</strong> tiene la precedencia más baja (fácil de sobreescribir desde cualquier lugar: inventario, playbook, CLI). <strong>role vars</strong> tiene alta precedencia. La práctica recomendada: poner valores configurables en <code>defaults/</code> para que el usuario pueda sobreescribirlos, y valores internos del rol en <code>vars/</code>.'},
+{cat:'ans',q:'¿Qué es un inventario dinámico en Ansible?',opts:['Un inventario que se actualiza manualmente cada día','Un script o plugin que genera la lista de hosts en tiempo real desde una fuente externa (AWS, OpenStack, etc.)','Un inventario con más de 100 hosts','Un inventario que usa variables group_vars automáticamente'],ans:1,exp:'Un <strong>inventario dinámico</strong> consulta fuentes externas (OpenStack, AWS EC2, Azure, GCP, Netbox) para generar la lista de hosts en tiempo real. En lugar de un archivo INI/YAML estático, es un script o plugin configurado en <code>ansible.cfg</code>. Para OpenStack: el plugin <code>openstack.cloud.openstack</code> del collection <code>openstack.cloud</code> obtiene VMs por proyectos, grupos de seguridad y metadatos.'},
+{cat:'ans',q:'¿Qué hace la directiva `notify` en una task de Ansible?',opts:['Envía una notificación por email al terminar el playbook','Notifica a otros nodos del inventario','Muestra un mensaje en la consola','Desencadena la ejecución de un handler solo si la task generó un cambio'],ans:3,exp:'<code>notify</code> activa un <strong>handler</strong> solo si la task produjo un cambio (<code>changed</code>). Los handlers se ejecutan al FINAL del play, una sola vez, sin importar cuántas tasks los notificaron. Caso clásico: modificar <code>/etc/nginx/nginx.conf</code> y notificar <code>restart nginx</code>. Esto evita reinicios innecesarios de servicios cuando la configuración ya es correcta.'},
+{cat:'ans',q:'¿Para qué se usa el módulo `ansible.builtin.template`?',opts:['Para copiar archivos binarios al servidor remoto','Para validar la sintaxis de archivos YAML','Para crear backups de archivos de configuración','Para renderizar archivos Jinja2 con variables y copiarlos al host remoto'],ans:3,exp:'El módulo <strong>template</strong> toma un archivo <code>.j2</code> (Jinja2), reemplaza las variables de Ansible (<code>{{ variable }}</code>, bloques <code>{% if %}</code>, <code>{% for %}</code>) y escribe el resultado en el host remoto. Es fundamental para generar configuraciones dinámicas: <code>nginx.conf</code>, <code>haproxy.cfg</code>, archivos de OpenStack, etc. Mantiene idempotencia: solo cambia si el resultado difiere.'},
+{cat:'ans',q:'¿Qué hace `ansible-playbook --check`?',opts:['Verifica la sintaxis del YAML sin conectarse a los hosts','Simula la ejecución del playbook mostrando qué cambiaría sin realizar cambios reales','Verifica la conectividad SSH a todos los hosts','Muestra la lista de tasks que se ejecutarán'],ans:1,exp:'El modo <strong>--check</strong> (dry-run) ejecuta el playbook en modo simulación: se conecta a los hosts, evalúa condiciones pero NO aplica cambios. Los módulos reportan si habría cambios. Es equivalente a <code>terraform plan</code>. Se combina frecuentemente con <code>--diff</code> para ver exactamente qué líneas cambiarían en archivos de configuración.'},
+{cat:'ans',q:'¿Qué es `ansible-vault` y cuándo se usa?',opts:['Un plugin para gestionar inventarios en la nube','Una herramienta de auditoría de playbooks','Un gestor de roles de Ansible Galaxy','Una herramienta para encriptar archivos y variables sensibles dentro del repositorio'],ans:3,exp:'<strong>ansible-vault</strong> encripta archivos YAML (o strings individuales) con AES-256. Permite almacenar contraseñas, tokens y certificados en el repositorio Git de forma segura. Comandos clave: <code>ansible-vault encrypt vars/secrets.yml</code>, <code>ansible-vault edit</code>. Al ejecutar: <code>ansible-playbook site.yml --vault-password-file .vault_pass</code>. Esencial en pipelines GitOps.'},
+{cat:'ans',q:'En un playbook Ansible, ¿qué hace la directiva `when`?',opts:['Define cuándo se ejecuta el playbook completo','Aplica ejecución condicional a una task basándose en variables o facts','Define el tiempo de espera de una task','Determina el orden de ejecución de los roles'],ans:1,exp:'La directiva <strong>when</strong> usa expresiones Jinja2 para condicionar la ejecución de una task. Ejemplo: <code>when: ansible_os_family == "Debian"</code> o <code>when: inventory_hostname in groups["web"]</code>. Se puede combinar con <code>and</code>/<code>or</code> usando listas. Es fundamental para escribir roles portables que funcionen en múltiples distribuciones o ambientes.'},
+{cat:'ans',q:'¿Qué son los `ansible facts` y cómo se recolectan?',opts:['Variables definidas manualmente en group_vars','Variables de entorno del proceso de Ansible','Logs de ejecución de los playbooks anteriores','Variables del sistema (OS, IP, memoria, CPU) recolectadas automáticamente al inicio de cada play por el módulo setup'],ans:3,exp:'Los <strong>facts</strong> son variables del sistema remoto recolectadas por el módulo <code>setup</code> al inicio de cada play (a menos que <code>gather_facts: false</code>). Incluyen: <code>ansible_distribution</code>, <code>ansible_default_ipv4.address</code>, <code>ansible_memory_mb</code>. Se usan para escribir playbooks idempotentes y portables. Se pueden cachear en Redis o archivos JSON para acelerar ejecuciones.'},
+{cat:'ans',q:'¿Qué hace `with_items` (o `loop`) en una task de Ansible?',opts:['Itera sobre los hosts del inventario','Ejecuta la misma task para cada elemento de una lista','Repite la task hasta que tenga éxito','Define múltiples valores para una variable'],ans:1,exp:'<code>loop</code> (recomendado desde Ansible 2.5, antes <code>with_items</code>) ejecuta la task una vez por cada elemento de la lista, disponible como <code>{{ item }}</code>. Ejemplo: instalar múltiples paquetes, crear múltiples usuarios, desplegar múltiples servicios. Es más eficiente que duplicar tasks y permite parametrización limpia usando listas en <code>vars/</code>.'},
+{cat:'ans',q:'¿Cómo se ejecuta un solo rol de Ansible contra un host específico?',opts:['ansible-playbook -i inventario site.yml --limit <host> --tags <rol>','ansible <host> -m role -a <rolname>','ansible-playbook rol.yml','ansible-role <rolname> --host <host>'],ans:0,exp:'<code>--limit</code> restringe la ejecución a un subconjunto de hosts. Combinado con <code>--tags</code> (si el rol tiene tags) o creando un playbook wrapper que solo incluya ese rol, permite un despliegue quirúrgico. En emergencias de producción esto es crítico: aplicar un fix solo a un nodo antes de desplegarlo a todos.'},
+{cat:'ans',q:'¿Qué es un `block` en Ansible y para qué se usa?',opts:['Un bloque de código que se ejecuta en paralelo','Una agrupación de tasks que comparte condiciones, tags, y permite manejo de errores con rescue/always','Un tipo especial de rol','Una forma de pausar la ejecución del playbook'],ans:1,exp:'El <strong>block</strong> agrupa tasks y permite: (1) aplicar <code>when</code>, <code>tags</code>, <code>become</code> a todo el grupo, (2) manejo de errores con <code>rescue</code> (como try/catch) para ejecutar tasks de recuperación si algo falla, y (3) <code>always</code> para tasks que se ejecutan siempre (como cleanup). Fundamental en despliegues de misión crítica donde necesitas rollback automático.'},
+{cat:'ans',q:'¿Cuál es la función del archivo `ansible.cfg`?',opts:['Define las tasks principales del playbook','Lista los hosts de producción','Configura el comportamiento global de Ansible: inventario por defecto, remote_user, roles_path, timeouts, etc.','Define las variables globales del proyecto'],ans:2,exp:'<code>ansible.cfg</code> es el archivo de configuración central de Ansible. Parámetros clave: <code>inventory = ./inventories/prod</code>, <code>remote_user = ubuntu</code>, <code>private_key_file = ~/.ssh/id_rsa</code>, <code>roles_path = ./roles:~/.ansible/roles</code>, <code>forks = 10</code> (paralelismo), <code>timeout = 30</code>. Se busca en: directorio actual, ~/.ansible.cfg, /etc/ansible/ansible.cfg.'},
+{cat:'ans',q:'¿Qué módulo de Ansible se usa para gestionar servicios systemd?',opts:['ansible.builtin.command con systemctl','ansible.builtin.shell con service restart','ansible.builtin.service o ansible.builtin.systemd','ansible.builtin.raw'],ans:2,exp:'El módulo <strong>ansible.builtin.systemd</strong> (o <code>service</code> para mayor portabilidad) gestiona servicios de forma idempotente: <code>state: started</code>, <code>state: restarted</code>, <code>enabled: yes</code>. Usar <code>command: systemctl restart nginx</code> es un antipatrón porque no es idempotente ni reporta correctamente el estado de cambio. El módulo nativo maneja correctamente el estado declarativo.'},
+{cat:'ans',q:'¿Para qué se usa `delegate_to` en Ansible?',opts:['Para ejecutar la task en el controller de Ansible en lugar del host remoto','Para delegar permisos sudo a otro usuario','Para delegar la task a un host diferente al que se itera en el play','Para ejecutar tasks en paralelo'],ans:2,exp:'<strong>delegate_to</strong> ejecuta la task en un host diferente. Usos comunes: <code>delegate_to: localhost</code> para ejecutar comandos locales (ej: registrar un host en un load balancer antes de desplegarlo), consultar APIs externas, o ejecutar comandos en un bastion host. Es esencial en workflows de "zero-downtime deployment" en telecomunicaciones.'},
+{cat:'virt',q:'¿Qué es KVM y cómo se diferencia de VMware ESXi?',opts:['Son equivalentes, solo cambia el vendor','KVM es un hipervisor tipo 1 integrado en el kernel Linux (open source); ESXi es propietario y corre en bare metal independiente','KVM es tipo 2 y ESXi es tipo 1','KVM solo soporta Linux como guest OS'],ans:1,exp:'<strong>KVM</strong> (Kernel-based Virtual Machine) convierte el kernel Linux en un hipervisor tipo 1 usando las extensiones de virtualización del CPU (Intel VT-x, AMD-V). Es open source, parte del kernel desde 2007. Se gestiona con <code>libvirt</code>/virsh. ESXi es el hipervisor propietario de VMware. KVM es la base de OpenStack Nova y es el estándar en telcos latinoamericanas.'},
+{cat:'virt',q:'¿Qué componente de OpenStack gestiona las instancias de máquinas virtuales?',opts:['Neutron','Cinder','Glance','Nova'],ans:3,exp:'<strong>Nova</strong> es el servicio de compute de OpenStack. Gestiona el ciclo de vida de las instancias: creación, scheduling en hypervisors, inicio/parada, live migration. Interactúa con Neutron (redes), Glance (imágenes) y Cinder (volúmenes). En telcos es el componente central del NFV (Network Function Virtualization) Infrastructure.'},
+{cat:'virt',q:'¿Qué componente de OpenStack gestiona las imágenes de máquinas virtuales?',opts:['Nova','Swift','Glance','Horizon'],ans:2,exp:'<strong>Glance</strong> es el servicio de Image Registry de OpenStack. Almacena y sirve imágenes de VMs (QCOW2, VMDK, RAW). Soporta backends: Swift, Ceph, filesystem local, S3. Los Cloud Engineers crean imágenes customizadas con herramientas como Packer (cloud-init preconfigurado) y las suben a Glance para despliegues reproducibles.'},
+{cat:'virt',q:'¿Qué es Neutron en OpenStack?',opts:['El servicio de orquestación de infraestructura','El servicio de identidad y autenticación','El servicio de monitoreo de OpenStack','El servicio de networking: gestiona redes virtuales, subnets, routers, floating IPs y security groups'],ans:3,exp:'<strong>Neutron</strong> provee Networking as a Service. Gestiona: redes virtuales (tenant networks), subnets con DHCP, routers virtuales (L3), floating IPs (NAT entre red externa e interna), security groups (firewall stateful por VM) y provider networks. En telcos se integra con SDN controllers (OpenDaylight, OVS-DPDK) para NFV de alto rendimiento.'},
+{cat:'virt',q:'¿Qué es `live migration` en KVM/OpenStack y cuándo se usa?',opts:['Mover una VM de un hypervisor físico a otro SIN apagarla','Migrar datos de un disco a otro sin apagar la VM','Actualizar el kernel del host sin reiniciar las VMs','Clonar una VM a otro datacenter'],ans:0,exp:'<strong>Live migration</strong> (o live migration con KVM) transfiere el estado de memoria y CPU de una VM a otro hypervisor mientras está corriendo. La VM experimenta un breve downtime (milisegundos a segundos). Se usa para: mantenimiento de hardware, balanceo de carga de hypervisors, evacuación antes de updates. Requiere almacenamiento compartido (Ceph, NFS) o block migration.'},
+{cat:'virt',q:'¿Qué es Ceph en el contexto de OpenStack?',opts:['Un sistema de monitoreo para OpenStack','Un sistema de almacenamiento distribuido open source usado como backend de Cinder, Glance y Nova','Un tipo de red virtual en OpenStack','El cliente de línea de comandos de OpenStack'],ans:1,exp:'<strong>Ceph</strong> es un sistema de almacenamiento distribuido (object, block, filesystem) open source. En OpenStack es el backend recomendado para: <strong>Cinder</strong> (block storage para VMs), <strong>Glance</strong> (imágenes) y <strong>Nova</strong> (ephemeral disks). Su principal ventaja para telcos: alta disponibilidad sin SPOF, escalabilidad horizontal y replicación geográfica.'},
+{cat:'virt',q:'¿Qué hace el comando `virsh list --all`?',opts:['Lista todas las VMs (en cualquier estado) gestionadas por libvirt en el host local','Lista todos los hosts KVM del cluster','Muestra los recursos de todos los hypervisors','Lista los templates de VMs disponibles'],ans:0,exp:'<strong>virsh list --all</strong> muestra todas las VMs (dominios libvirt) incluyendo las apagadas. Sin <code>--all</code>, solo muestra las running. Otros comandos útiles: <code>virsh start|stop|suspend|destroy [vm-name]</code>, <code>virsh dominfo [name]</code> (detalles), <code>virsh console [name]</code> (acceso consola), <code>virsh dumpxml [name]</code> (configuración XML completa).'},
+{cat:'virt',q:'¿Qué es un `flavor` en OpenStack?',opts:['El sistema operativo de una instancia','Un perfil que define CPU, RAM y disco de una instancia virtual','La imagen base usada para crear la instancia','El tipo de red asignado a la instancia'],ans:1,exp:'Un <strong>flavor</strong> en OpenStack define el "tamaño" de una instancia: vCPUs, RAM (MB), disco root (GB), disco efímero y ancho de banda de red. Son análogos a los "instance types" de AWS EC2. Los Cloud Engineers pueden crear flavors customizados según los requerimientos de las VNFs (funciones de red virtualizadas) de los operadores telco.'},
+{cat:'virt',q:'¿Qué es QEMU y cómo se relaciona con KVM?',opts:['Son lo mismo, QEMU es el nombre de KVM en x86','QEMU es el emulador de hardware; KVM usa QEMU para la emulación de dispositivos mientras KVM maneja la virtualización del CPU/memoria con aceleración hardware','QEMU es solo para VMs Windows','KVM reemplaza completamente a QEMU sin usarlo'],ans:1,exp:'<strong>QEMU</strong> es un emulador de hardware que puede emular CPUs, discos, redes y otros dispositivos. <strong>KVM</strong> usa QEMU para la emulación de dispositivos I/O pero reemplaza la emulación de CPU por virtualización hardware (VT-x/AMD-V), lo que da rendimiento cercano a bare metal. La dupla KVM+QEMU se gestiona con <code>libvirt</code>. El proceso es literalmente <code>qemu-kvm</code> o <code>qemu-system-x86_64 -enable-kvm</code>.'},
+{cat:'virt',q:'¿Qué es Heat en OpenStack?',opts:['El servicio de orquestación que permite describir infraestructura como código en templates YAML/JSON','El servicio de monitoreo y alertas','El servicio de alta disponibilidad de instancias','El servicio de gestión de configuraciones de red'],ans:0,exp:'<strong>Heat</strong> es el servicio de Orchestration de OpenStack. Usa templates (HOT: Heat Orchestration Templates) en YAML para describir y aprovisionar stacks de infraestructura: instancias, redes, volúmenes, floating IPs, security groups. Es el equivalente de CloudFormation (AWS) o ARM Templates (Azure). Se puede usar junto a Ansible o Terraform como capa de infraestructura.'},
+{cat:'virt',q:'En OpenStack, ¿qué es un "Security Group"?',opts:['Un grupo de usuarios con permisos de admin','Un grupo de instancias para alta disponibilidad','Un firewall stateful virtual que controla tráfico entrante/saliente de instancias','Un tipo de red privada aislada'],ans:2,exp:'Los <strong>Security Groups</strong> de OpenStack (implementados por Neutron) son firewalls stateful aplicados a nivel de puerto de red virtual. Definen reglas de ingress/egress por protocolo, puerto y CIDR o security group origen. A diferencia de iptables tradicional, son gestionados centralmente y se aplican a múltiples instancias. Son análogos a los Security Groups de AWS VPC.'},
+{cat:'virt',q:'¿Qué archivo XML define la configuración de una VM en KVM/libvirt?',opts:['El archivo de configuración está solo en memoria','Un archivo /etc/kvm/<vm-name>.conf','El XML de dominio libvirt, obtenible con virsh dumpxml <vm-name>','Un archivo YAML en /var/lib/libvirt/'],ans:2,exp:'En libvirt, cada VM tiene un <strong>XML de dominio</strong> que define todos sus parámetros: CPU (modelo, sockets, cores), memoria, discos (qcow2, raw), interfaces de red, dispositivos USB, VNC, etc. Se puede exportar con <code>virsh dumpxml vm-name</code>, editar y redefinir con <code>virsh define vm.xml</code>. Esto permite automatizar la creación de VMs con Ansible o scripts.'},
+{cat:'virt',q:'¿Qué es el "overprovisionamiento" (overcommit) en virtualización?',opts:['La migración de VMs a otro datacenter','Una falla de configuración que debe evitarse siempre','Asignar más recursos a las VMs de los que físicamente existen en el host, aprovechando que no todos se usan simultáneamente','El proceso de actualizar el hypervisor sin downtime'],ans:2,exp:'El <strong>overcommit</strong> permite asignar más recursos virtuales (CPU, RAM) de los que existen físicamente, basándose en que las VMs raramente usan el 100% simultáneamente. OpenStack Nova tiene ratios configurables: <code>cpu_allocation_ratio</code> (default 16:1) y <code>ram_allocation_ratio</code> (default 1.5:1). En producción telco se calibra cuidadosamente para VNFs críticas que sí usan 100% del CPU.'},
+{cat:'virt',q:'¿Qué es SR-IOV en el contexto de virtualización de red?',opts:['Una tecnología que permite a una NIC física presentar múltiples interfaces virtuales directamente a las VMs, bypaseando el hypervisor para máximo rendimiento','Un protocolo de routing para redes virtuales','Un tipo de switch virtual de OpenStack','Un sistema de bonding de interfaces de red'],ans:0,exp:'<strong>SR-IOV</strong> (Single Root I/O Virtualization) permite que una NIC física (que soporta la especificación) exponga múltiples "Virtual Functions" (VF) que se asignan directamente a VMs. Elimina el overhead del vSwitch (OVS), logrando latencias sub-microsegundo y throughput cercano a línea. Es el estándar en telcos para VNFs de alta performance como vRAN, vEPC y firewalls virtuales.'},
+{cat:'virt',q:'¿Qué es Keystone en OpenStack?',opts:['El servicio de almacenamiento de objetos','El servicio de Identity: autenticación, autorización y catálogo de servicios para todos los componentes de OpenStack','El servicio de dashboard web','El servicio de telemetría y métricas'],ans:1,exp:'<strong>Keystone</strong> es el servicio de Identity central de OpenStack. Provee: autenticación (tokens, LDAP, SAML), autorización basada en roles (RBAC), proyectos/tenants, y el catálogo de endpoints de todos los servicios (Nova, Neutron, Cinder, Glance...). Todo CLI y API call a OpenStack primero obtiene un token de Keystone. Es el punto de entrada único de seguridad del stack.'},
+{cat:'net',q:'¿Qué es una VLAN y cómo se configura en Linux?',opts:['Una conexión VPN entre dos redes','Una técnica de bonding de múltiples interfaces','Un tipo especial de interfaz loopback','Una red virtual que segmenta el tráfico dentro de una misma red física usando etiquetas 802.1Q'],ans:3,exp:'Una <strong>VLAN</strong> (802.1Q) agrega una etiqueta de 4 bytes al frame Ethernet para segmentar el tráfico L2 sin hardware adicional. En Linux: <code>ip link add link eth0 name eth0.100 type vlan id 100</code> e <code>ip link set eth0.100 up</code>. Con iproute2 es el método moderno; históricamente con <code>vconfig</code>. Los puertos del switch deben estar en modo trunk para pasar múltiples VLANs.'},
+{cat:'net',q:'¿Cuál es la diferencia entre un puerto "access" y un "trunk" en un switch?',opts:['Son equivalentes','Access solo pertenece a una VLAN y no etiqueta frames; Trunk transporta múltiples VLANs con etiquetas 802.1Q','Trunk es solo para conexiones WAN','Access port requiere configuración LACP'],ans:1,exp:'Un puerto <strong>access</strong> pertenece a una sola VLAN; los frames llegan sin etiquetar y el switch los etiqueta internamente. Un puerto <strong>trunk</strong> transporta múltiples VLANs simultáneamente usando etiquetas 802.1Q. Las conexiones entre switches, entre switch y servidor (cuando el servidor maneja VLANs) y hacia routers/firewalls usan trunk. Crítico en despliegues OpenStack donde cada nodo maneja traffic de management, storage y tenant networks.'},
+{cat:'net',q:'¿Qué es el bonding (o teaming) de interfaces de red en Linux?',opts:['Combinar múltiples interfaces físicas en una virtual para redundancia y/o mayor ancho de banda','Dividir el tráfico de una interfaz en múltiples VLANs','Configurar una interfaz como gateway de red','Asignar múltiples IPs a una sola interfaz'],ans:0,exp:'El <strong>bonding</strong> de Linux combina NICs físicas en una interfaz virtual (<code>bond0</code>). Modos principales: <code>mode=1</code> (active-backup: redundancia, una activa), <code>mode=4</code> (802.3ad LACP: agregación activa, requiere switch compatible), <code>mode=6</code> (balance-alb: balanceo sin soporte de switch). En infraestructura de telcos, mode=4 (LACP) con bonding sobre VLANs es el estándar para nodos OpenStack.'},
+{cat:'net',q:'¿Qué hace `iptables -A INPUT -p tcp --dport 443 -j ACCEPT`?',opts:['Bloquea el tráfico HTTPS entrante','Redirige el puerto 443 al 8443','Permite el tráfico TCP entrante al puerto 443 en la cadena INPUT','Limita las conexiones HTTPS a 10 por segundo'],ans:2,exp:'Esta regla de <strong>iptables</strong>: <code>-A INPUT</code> agrega al final de la cadena INPUT (tráfico entrante al host), <code>-p tcp --dport 443</code> filtra TCP destino puerto 443 (HTTPS), <code>-j ACCEPT</code> acepta el paquete. Las reglas se evalúan en orden, la primera que hace match gana. En producción se usa con <code>-I INPUT 1</code> (insertar al inicio) para mayor control de precedencia.'},
+{cat:'net',q:'¿Qué es NAT (SNAT vs DNAT) en iptables?',opts:['SNAT cambia la IP origen (para salida a internet); DNAT cambia la IP destino (para redirigir tráfico entrante a un servidor interno)','Dos tipos de cifrado de red','Son técnicas de bonding de red','Tipos de VPN para conexiones site-to-site'],ans:0,exp:'<strong>SNAT</strong> (Source NAT, en cadena POSTROUTING): cambia la IP origen, usado para que redes privadas salgan a internet. <code>iptables -t nat -A POSTROUTING -s 192.168.0.0/24 -j MASQUERADE</code>. <strong>DNAT</strong> (Destination NAT, en cadena PREROUTING): cambia la IP destino, usado para port-forwarding o balanceo básico. En OpenStack, los Floating IPs usan DNAT/SNAT en el namespace de red del router virtual.'},
+{cat:'net',q:'¿Cómo se verifica la tabla de enrutamiento en Linux?',opts:['ifconfig -a','netstat -rn (o ip route show)','traceroute 8.8.8.8','ping -t 1 gateway'],ans:1,exp:'<strong>ip route show</strong> (iproute2, comando moderno) o <strong>route -n</strong> / <strong>netstat -rn</strong> (herramientas legacy) muestran la tabla de routing del kernel. La salida incluye: destino, gateway, interfaz y métrica. <code>ip route get 8.8.8.8</code> muestra exactamente qué ruta usaría el kernel para un destino específico, herramienta invaluable para troubleshooting de enrutamiento.'},
+{cat:'net',q:'¿Qué es `ip netns` y para qué se usa en OpenStack/Linux?',opts:['Un comando para renombrar interfaces de red','Un tipo de VLAN virtual de Linux','Network Namespaces: espacios de red aislados con sus propias interfaces, tablas de routing y reglas iptables','Un cliente de DNS para Linux'],ans:2,exp:'Los <strong>Network Namespaces</strong> (<code>ip netns</code>) proveen aislamiento completo de red a nivel de kernel: cada namespace tiene sus propias interfaces, tabla de routing, reglas iptables y socket listeners. OpenStack Neutron los usa extensivamente: cada router virtual y cada red DHCP corre en su propio namespace. <code>ip netns exec <ns> <cmd></code> ejecuta comandos dentro del namespace.'},
+{cat:'net',q:'¿Cuándo usarías `tcpdump` en troubleshooting de red?',opts:['Para configurar VLANs en interfaces','Para medir la latencia entre dos hosts','Para capturar y analizar paquetes de red en tiempo real en una interfaz específica','Para ver las conexiones activas del sistema'],ans:2,exp:'<strong>tcpdump</strong> es el analizador de paquetes de línea de comandos más importante en Linux. <code>tcpdump -i eth0 -n port 80</code> captura paquetes HTTP. <code>-w file.pcap</code> guarda para analizar en Wireshark. En ambientes de misión crítica se usa para: verificar si el tráfico llega a la interfaz correcta, debugear problemas de VLAN, analizar handshakes TLS fallidos, y diagnosticar problemas de latencia.'},
+{cat:'net',q:'¿Qué es Open vSwitch (OVS)?',opts:['Un switch virtual de software multicapa (L2/L3) usado principalmente en entornos de virtualización y SDN','El firewall open source de OpenStack','Un tipo de bond de interfaces de red','Un protocolo de enrutamiento para redes virtuales'],ans:0,exp:'<strong>Open vSwitch</strong> es un switch virtual de software de producción con soporte para VLAN, GRE, VXLAN, GENEVE, OpenFlow y OVSDB. Es el componente de switching central en despliegues OpenStack Neutron (con el mecanismo driver OVS o OVN). Permite crear topologías de red complejas en software, fundamentales para NFV en telcos. Se gestiona con <code>ovs-vsctl</code> y <code>ovs-ofctl</code>.'},
+{cat:'net',q:'¿Qué hace `ip link set eth0 mtu 9000`?',opts:['Cambia la velocidad de la interfaz a 9 Gbps','Asigna la VLAN 9000 a la interfaz','Configura Jumbo Frames: aumenta el MTU de eth0 a 9000 bytes para mayor eficiencia en redes de almacenamiento','Configura el bonding de la interfaz'],ans:2,exp:'El MTU (Maximum Transmission Unit) default es 1500 bytes. <strong>Jumbo Frames</strong> (MTU 9000) reduce el overhead por paquete en tráfico de alto volumen: almacenamiento (iSCSI, Ceph), tráfico de live migration, y redes de backup. En OpenStack, las redes de storage y management suelen configurarse con Jumbo Frames. Ambos extremos de la conexión Y los switches intermedios deben soportar el MTU configurado.'},
+{cat:'net',q:'¿Qué es VXLAN y por qué se usa en entornos cloud?',opts:['Un protocolo de encapsulación que extiende redes L2 sobre redes L3 UDP, permitiendo overlay networks con 16 millones de segmentos','Una versión mejorada de VPN','Un tipo de bonding para redes 10G','Un protocolo de enrutamiento dinámico'],ans:0,exp:'<strong>VXLAN</strong> (Virtual Extensible LAN) encapsula frames Ethernet en paquetes UDP (puerto 4789). Resuelve la limitación de 4096 VLANs de 802.1Q (VXLAN soporta 16M VNIs). En OpenStack Neutron, VXLAN crea overlay networks que permiten a las VMs de distintos hypervisors comunicarse como si estuvieran en el mismo switch L2, sin importar la topología física subyacente.'},
+{cat:'net',q:'¿Cómo verificas qué proceso está escuchando en el puerto 8080?',opts:['ss -tlnp | grep 8080 (o netstat -tlnp | grep 8080)','ping localhost:8080','curl localhost:8080','iptables -L | grep 8080'],ans:0,exp:'<strong>ss -tlnp</strong> (socket statistics, herramienta moderna) o <strong>netstat -tlnp</strong> (legacy): <code>-t</code> TCP, <code>-l</code> listening, <code>-n</code> numérico, <code>-p</code> proceso. Muestra qué proceso (PID y nombre) escucha en qué puerto e interfaz. Fundamental en troubleshooting para verificar si un servicio arrancó, si hay conflicto de puertos, o si un servicio está escuchando en la interfaz correcta (0.0.0.0 vs 127.0.0.1).'},
+{cat:'net',q:'¿Qué es una ruta estática y cuándo se prefiere sobre enrutamiento dinámico?',opts:['Una ruta configurada manualmente que no cambia automáticamente; preferida para rutas específicas, simples o donde el enrutamiento dinámico es overhead','Una ruta que cambia automáticamente con el tráfico','Una ruta hacia la red local que el kernel crea automáticamente','Una ruta con menor prioridad que las rutas dinámicas'],ans:0,exp:'Las <strong>rutas estáticas</strong> (<code>ip route add 10.0.0.0/8 via 192.168.1.1 dev eth0</code>) son predecibles, tienen bajo overhead y son ideales para: redes simples con pocos gateways, tráfico entre datacenters con topología estable, y rutas de gestión fuera de banda. El enrutamiento dinámico (OSPF, BGP) es preferible cuando la topología cambia frecuentemente o hay múltiples caminos con failover automático.'},
+{cat:'net',q:'¿Qué hace el archivo `/etc/hosts` y cómo tiene prioridad respecto a DNS?',opts:['Solo se usa en sistemas sin DNS configurado','Es ignorado si hay un servidor DNS disponible','Define mapeos estáticos hostname→IP; por defecto tiene mayor prioridad que DNS según /etc/nsswitch.conf','Solo funciona para IPv4, no para IPv6'],ans:2,exp:'<code>/etc/hosts</code> es el método más antiguo de resolución de nombres. En Linux, el orden de resolución está definido en <code>/etc/nsswitch.conf</code> con la línea <code>hosts: files dns</code>: primero <code>files</code> (=/etc/hosts) y luego <code>dns</code>. En entornos de infraestructura cloud es útil para: resolución de servicios durante bootstrapping (antes de que DNS esté disponible), override de DNS para testing, y hosts de gestión.'},
+{cat:'net',q:'¿Qué es BGP y en qué escenario lo usaría un Cloud Integration Engineer?',opts:['Un protocolo de enrutamiento solo usado en internet','Un protocolo de gestión de switches','Un protocolo de VPN site-to-site','Border Gateway Protocol: protocolo de enrutamiento exterior usado para interconectar sistemas autónomos; relevante en interconexión cloud-telco'],ans:3,exp:'<strong>BGP</strong> (Border Gateway Protocol) es el protocolo de enrutamiento de internet. Un Cloud Integration Engineer lo encuentra en: (1) interconexión de nubes OpenStack con redes de telecomunicaciones, (2) implementaciones de Kubernetes con Calico BGP mode (distribución de rutas de pods sin overlay), (3) anuncio de IPs de servicios de Kubernetes (MetalLB), y (4) EVPN sobre VXLAN para fabric de datacenter moderno.'},
+{cat:'net',q:'¿Cómo se aplica una regla de iptables que persista después de un reinicio?',opts:['Usando iptables-save > /etc/iptables/rules.v4 y iptables-restore al boot (o herramientas como netfilter-persistent, firewalld)','Las reglas de iptables siempre persisten','Agregando el comando al /etc/rc.local solamente','Configurando iptables con la flag --permanent'],ans:0,exp:'Las reglas de <strong>iptables</strong> son volátiles: se pierden al reiniciar. Para persistirlas: (Debian/Ubuntu) <code>iptables-save > /etc/iptables/rules.v4</code> + instalar <code>netfilter-persistent</code>. (RHEL/CentOS) <code>firewall-cmd --permanent</code> con firewalld. (Systemd) crear un service que ejecute <code>iptables-restore</code>. En automatización con Ansible: usar el módulo <code>ansible.builtin.iptables</code> que no persiste por sí solo, combinado con <code>netfilter-persistent</code>.'},
+{cat:'net',q:'¿Qué es y para qué sirve `ip rule` (policy routing) en Linux?',opts:['Una lista de reglas de firewall','Un tipo avanzado de iptables','Una herramienta para gestionar reglas de SELinux en red','Policy-based routing: múltiples tablas de routing que se seleccionan según origen, destino, marca o interfaz'],ans:3,exp:'El <strong>policy routing</strong> (ip rule + ip route con tablas) permite tener múltiples tablas de routing y seleccionar cuál usar según: IP origen (<code>from</code>), IP destino (<code>to</code>), marca del paquete (<code>fwmark</code>), interfaz (<code>iif/oif</code>). Caso típico: un servidor con dos ISPs donde el tráfico del ISP1 debe salir por ISP1 y viceversa. En OpenStack, cada namespace de router usa policy routing para gestionar múltiples redes de tenant.'},
+{cat:'net',q:'¿Qué hace el parámetro `net.ipv4.ip_forward = 1` en sysctl?',opts:['Habilita IPv6 en la interfaz','Permite que el kernel reenvíe paquetes entre interfaces, habilitando la función de router','Aumenta el límite de conexiones simultáneas','Habilita el firewall del kernel automáticamente'],ans:1,exp:'<strong>ip_forward</strong> habilita el reenvío de paquetes IP entre interfaces de red. Sin esto activado, el kernel descarta paquetes destinados a otras redes. Es obligatorio en: nodos que actúan como router/gateway, nodos de OpenStack (para floating IPs y routing entre redes), nodos de Kubernetes (para el routing de pods), y cualquier VM o host que enrute tráfico. Se activa con <code>sysctl -w net.ipv4.ip_forward=1</code> o en <code>/etc/sysctl.conf</code>.'},
+{cat:'net',q:'¿Qué es el protocolo LACP y cómo se configura en Linux?',opts:['Un protocolo de enrutamiento dinámico para redes de datacenter','Un protocolo de gestión de QoS en redes','Un protocolo de VPN Layer 2','Link Aggregation Control Protocol (802.3ad): negocia dinámicamente la agregación de múltiples interfaces físicas en un bond, requiriendo soporte del switch'],ans:3,exp:'<strong>LACP (802.3ad)</strong> es el estándar para link aggregation. En Linux se configura con <code>mode=4</code> en bonding: ambos extremos (servidor y switch) negocian las interfaces a agregar. Parámetros importantes: <code>lacp_rate=fast</code> (PDUs cada segundo, mejor failover), <code>xmit_hash_policy=layer3+4</code> (balanceo por IP+puerto). En nodos OpenStack esto da redundancia de red activa-activa sin downtime en caso de falla de un enlace.'},
+{cat:'linux',q:'¿Qué hace `find /var/log -name "*.log" -mtime +7 -delete`?',opts:['Elimina archivos .log en /var/log no modificados en los últimos 7 días','Lista los logs modificados en los últimos 7 días','Comprime logs mayores de 7MB','Mueve logs de más de 7 días a un directorio de backup'],ans:0,exp:'<strong>find</strong> con <code>-mtime +7</code> encuentra archivos modificados hace MÁS de 7 días (el + es "más de"). <code>-delete</code> los elimina directamente. Para una operación segura se ejecuta primero sin <code>-delete</code> para ver qué se eliminaría. Variante más segura: <code>-exec rm -f {} \\;</code>. Este patrón es parte de scripts de limpieza en servidores de producción para prevenir llenado de discos.'},
+{cat:'linux',q:'¿Cómo lees las últimas 100 líneas de un log y sigues nuevas entradas en tiempo real?',opts:['tail -f -n 100 /var/log/app.log','cat /var/log/app.log | head -100','watch cat /var/log/app.log','less +100 /var/log/app.log'],ans:0,exp:'<strong>tail -f</strong> sigue el archivo mostrando nuevas líneas a medida que se escriben. <code>-n 100</code> muestra las últimas 100 líneas inicialmente. Alternativa moderna: <strong>journalctl -f -n 100 -u servicio</strong> para servicios systemd. Para múltiples archivos simultáneamente: <code>tail -f /var/log/app1.log /var/log/app2.log</code>. Esencial en troubleshooting de despliegues en tiempo real.'},
+{cat:'linux',q:'¿Qué hace el comando `grep -r "ERROR" /var/log/ --include="*.log" -l`?',opts:['Muestra cada línea que contiene ERROR en todos los logs','Elimina líneas con ERROR de los logs','Cuenta el número de ERRORs en cada archivo','Lista solo los NOMBRES de archivos .log que contienen al menos una línea con "ERROR"'],ans:3,exp:'<code>-r</code> (recursivo), <code>--include="*.log"</code> (solo archivos .log), <code>-l</code> (list: solo muestra nombres de archivo, no el contenido). Es un patrón fundamental en debugging: primero identificar QUÉ archivos tienen el error, luego hacer drill-down con <code>grep -n "ERROR" archivo.log</code> para ver líneas y número. Combinado con <code>-c</code> cuenta ocurrencias por archivo.'},
+{cat:'linux',q:'En Bash, ¿qué hace `set -euo pipefail` al inicio de un script?',opts:['Habilita el modo debug del script','Desactiva las señales de interrupción','Hace el script más robusto: termina si hay error (-e), error en variables no definidas (-u), y propaga errores en pipes (-o pipefail)','Define las variables de entorno del script'],ans:2,exp:'Esta combinación es el estándar para scripts robustos en producción: <code>-e</code> (errexit): termina si cualquier comando falla (exit code != 0). <code>-u</code> (nounset): error si se usa variable no definida (previene bugs por typos). <code>-o pipefail</code>: un pipe falla si cualquier comando en la cadena falla (sin esto, <code>cmd1 | cmd2</code> solo reporta el exit code de cmd2). Esencial en scripts de despliegue y CI/CD.'},
+{cat:'linux',q:'¿Qué hace `awk \'{print $2}\' archivo.txt`?',opts:['Imprime la segunda línea del archivo','Elimina la segunda columna del archivo','Cuenta el número de palabras en la segunda línea','Imprime el segundo campo (columna) de cada línea, separado por espacios'],ans:3,exp:'<strong>awk</strong> procesa texto campo por campo. Por defecto el separador es espacio/tab. <code>$2</code> es el segundo campo. Ejemplos potentes: <code>awk \'{sum+=$2} END{print sum}\'</code> (suma la columna 2), <code>awk -F: \'{print $1}\' /etc/passwd</code> (lista usernames), <code>awk \'$3 > 1000\' archivo</code> (filtra filas donde col3 > 1000). En Cloud Engineering: extraer IPs de logs, parsear salidas de herramientas CLI.'},
+{cat:'linux',q:'¿Cómo redirigir tanto stdout como stderr a un archivo en Bash?',opts:['cmd > file 2> file','cmd >> file --all','cmd &> file (o cmd > file 2>&1)','cmd | tee file --stderr'],ans:2,exp:'<code>cmd > file 2>&1</code>: primero redirige stdout (fd 1) a file, luego redirige stderr (fd 2) al mismo lugar que stdout (fd 1). La sintaxis moderna <code>cmd &> file</code> hace lo mismo. Para APPEND: <code>cmd &>> file</code>. Para ver en pantalla Y guardar: <code>cmd 2>&1 | tee file</code>. Crítico en scripts de despliegue donde necesitas capturar todos los errores en logs de auditoría.'},
+{cat:'linux',q:'¿Qué hace `xargs` y para qué se usa con `find`?',opts:['Lista argumentos del script actual','Filtra argumentos de comandos','Ejecuta comandos en paralelo','Toma stdout de un comando y lo convierte en argumentos de otro comando'],ans:3,exp:'<strong>xargs</strong> convierte stdin en argumentos de un comando. El uso clásico con find: <code>find . -name "*.pyc" | xargs rm -f</code> es más eficiente que <code>find . -name "*.pyc" -exec rm {} \\;</code> porque ejecuta rm con múltiples archivos de una vez. Con <code>-P N</code> ejecuta en paralelo (N procesos). Con <code>-I {}</code> controla dónde se coloca el argumento: <code>find . -name "*.conf" | xargs -I {} cp {} {}.bak</code>.'},
+{cat:'linux',q:'¿Cómo verificas el uso de disco por directorio en Linux?',opts:['df -h /var','du -sh /var/* | sort -rh','ls -la /var/ | awk \'{sum+=$5}\'','free -h'],ans:1,exp:'<strong>du -sh /var/*</strong>: <code>-s</code> (summary: un total por directorio, no recursivo), <code>-h</code> (human readable: MB, GB). <code>sort -rh</code> ordena de mayor a menor en formato humano. Variante útil: <code>du -sh /* 2>/dev/null | sort -rh | head -20</code> para encontrar los 20 directorios más grandes del sistema. <code>df -h</code> muestra el uso de los filesystems montados (particiones), no subdirectorios.'},
+{cat:'linux',q:'¿Qué hace `chmod 755 script.sh` y qué permisos otorga?',opts:['Solo el propietario puede leer','Solo el propietario puede ejecutar','Propietario: rwx (leer/escribir/ejecutar); grupo: r-x (leer/ejecutar); otros: r-x (leer/ejecutar)','Todos tienen permiso de escritura'],ans:2,exp:'En notación octal: <strong>7</strong>=rwx (4+2+1), <strong>5</strong>=r-x (4+0+1). Entonces 755: propietario puede todo, grupo y otros pueden leer y ejecutar. Es el permiso estándar para scripts ejecutables y directorios públicos. Para archivos de configuración sensibles: <code>chmod 600</code> (solo propietario lee/escribe). Para directorios con contenido compartido: <code>chmod 775</code>. Importante en scripts de deployment y archivos de configuración cloud.'},
+{cat:'linux',q:'¿Cómo se crea un loop en Bash que itera sobre la salida de un comando?',opts:['loop command | do echo','while command; do echo done; done','foreach(command) { echo $item; }','for item in $(command); do echo $item; done'],ans:3,exp:'La sintaxis <code>for item in $(comando)</code> captura la salida del comando y itera por cada palabra/línea. Ejemplo útil: <code>for pod in $(kubectl get pods -o name); do kubectl describe $pod; done</code>. Cuidado: si los items tienen espacios, usar <code>while IFS= read -r line; do echo "$line"; done < <(comando)</code> para manejo correcto. Esta es una construcción fundamental en scripts de automatización de infraestructura.'},
+{cat:'tf',q:'¿Qué hace `terraform plan`?',opts:['Aplica los cambios a la infraestructura','Valida la sintaxis de los archivos .tf','Inicializa el directorio de Terraform','Muestra un diff entre la configuración actual y el estado deseado SIN aplicar cambios'],ans:3,exp:'<strong>terraform plan</strong> lee el estado actual (terraform.tfstate), llama a las APIs del provider para verificar el estado real de la infraestructura, y muestra exactamente qué se crearía (+), modificaría (~) o destruiría (-). Es el paso de revisión obligatorio antes de apply. En pipelines CI/CD el output de plan se guarda y se usa como input del apply para garantizar que se aplica exactamente lo que fue revisado.'},
+{cat:'tf',q:'¿Qué es el archivo `terraform.tfstate`?',opts:['El archivo de configuración principal de Terraform','Un archivo de variables de entorno','El archivo donde Terraform almacena el estado actual de la infraestructura gestionada (mapeo entre config y recursos reales)','El log de ejecuciones anteriores de Terraform'],ans:2,exp:'<strong>terraform.tfstate</strong> es la "fuente de verdad" de Terraform: mapea cada recurso del código HCL al recurso real en el provider (ID del recurso, atributos, dependencias). Sin este archivo, Terraform no puede hacer updates ni deletes. En producción NUNCA se guarda localmente: se usa un <strong>backend remoto</strong> (S3+DynamoDB, Terraform Cloud, GitLab) para compartirlo entre el equipo y evitar conflictos.'},
+{cat:'tf',q:'¿Cuál es la diferencia entre `terraform destroy` y eliminar recursos manualmente?',opts:['Son equivalentes en resultado','terraform destroy actualiza el tfstate y gestiona dependencias; eliminación manual deja el tfstate inconsistente (state drift)','terraform destroy es más lento','No hay diferencia práctica'],ans:1,exp:'<strong>State drift</strong>: cuando la infraestructura real difiere del tfstate. Si se elimina un recurso manualmente, el tfstate aún lo "ve" como existente. El próximo <code>terraform plan</code> intentará recrearlo. <code>terraform destroy</code> elimina los recursos EN ORDEN CORRECTO respetando dependencias y actualiza el tfstate. Para sincronizar recursos modificados manualmente: <code>terraform import</code> o <code>terraform refresh</code> (deprecated en TF 1.x, ahora integrado en plan/apply).'},
+{cat:'tf',q:'¿Qué es un `module` en Terraform?',opts:['Un tipo de provider externo','Un conjunto de recursos reutilizables agrupados en un directorio con inputs (variables) y outputs definidos','Un archivo de configuración de backend','Un tipo de recurso de Terraform'],ans:1,exp:'Un <strong>módulo Terraform</strong> es un directorio de archivos .tf que encapsula un conjunto de recursos relacionados. Recibe inputs via <code>variable</code> blocks y expone outputs via <code>output</code> blocks. Se reutiliza con <code>module "nombre" { source = "./modules/vpc" }</code>. El Terraform Registry tiene módulos públicos para AWS, GCP, OpenStack. En equipos: módulos de módulos crean una librería de IaC reusable que reduce duplicación y estandariza infraestructura.'},
+{cat:'tf',q:'¿Qué hace `terraform import`?',opts:['Importa módulos externos al proyecto','Descarga los providers necesarios','Importa variables de un archivo externo','Trae un recurso existente (creado fuera de Terraform) bajo el control del tfstate sin crearlo'],ans:3,exp:'<strong>terraform import</strong> es la solución para "adoptar" infraestructura existente que fue creada manualmente o por otro sistema. Ejemplo: <code>terraform import aws_instance.web i-1234567890abcdef0</code>. Después del import, el recurso está en el tfstate pero aún necesitas escribir el código HCL correspondiente. En Terraform 1.5+ se puede usar el bloque <code>import {}</code> en HCL para imports declarativos en el mismo plan/apply.'},
+{cat:'tf',q:'¿Cuál es el propósito de `terraform.tfvars`?',opts:['Definir providers y backends','Configurar el workspace de Terraform','Definir los outputs del proyecto','Asignar valores a las variables declaradas en variables.tf sin necesidad de flags en CLI'],ans:3,exp:'<strong>terraform.tfvars</strong> (o <code>*.auto.tfvars</code>) es el archivo de asignación de variables. Se aplica automáticamente. La jerarquía de precedencia: valores en CLI (<code>-var</code>) > archivos <code>*.auto.tfvars</code> > <code>terraform.tfvars</code> > variables de entorno <code>TF_VAR_name</code> > defaults en <code>variable{}</code> block. En CI/CD: usar variables de entorno <code>TF_VAR_</code> para evitar secretos en archivos versionados.'},
+{cat:'tf',q:'¿Qué hace el bloque `lifecycle { prevent_destroy = true }` en un recurso?',opts:['Previene que Terraform destruya el recurso accidentalmente','Solo permite destrucción en horario fuera de producción','Requiere aprobación manual para destruir','Hace el recurso inmutable (no permite updates)'],ans:0,exp:'<strong>prevent_destroy = true</strong> hace que <code>terraform destroy</code> (o cualquier plan que requiera destruir el recurso) falle con error. Es una protección crítica para recursos de producción: bases de datos, buckets S3 con datos, redes críticas. Se usa junto con <code>create_before_destroy = true</code> (crear nuevo recurso antes de destruir el viejo, para zero-downtime updates) y <code>ignore_changes</code> (ignorar cambios en atributos específicos).'},
+{cat:'tf',q:'¿Qué problema resuelve el bloque `backend "s3"` en Terraform?',opts:['Almacena los archivos .tf en S3','Hace backup de la infraestructura en S3','Almacena el tfstate remotamente con locking (via DynamoDB) para trabajo colaborativo seguro en equipo','Usa S3 como provider de recursos'],ans:2,exp:'El <strong>backend remoto</strong> resuelve dos problemas del tfstate local: (1) <strong>Compartir estado</strong> entre miembros del equipo y CI/CD pipelines. (2) <strong>State locking</strong>: cuando alguien ejecuta apply, DynamoDB bloquea el estado para prevenir ejecuciones concurrentes que corrompan el tfstate. El backend S3+DynamoDB es el más usado en AWS. Para otras nubes: GCS backend, AzureRM backend, o Terraform Cloud.'},
+{cat:'tf',q:'¿Qué hace `terraform workspace`?',opts:['Gestiona los módulos del proyecto','Configura el directorio de trabajo de Terraform','Lista los providers disponibles','Gestiona múltiples entornos (dev, staging, prod) usando el mismo código HCL con estados separados'],ans:3,exp:'Los <strong>workspaces</strong> permiten mantener múltiples tfstates para el mismo código: <code>terraform workspace new staging</code> crea un workspace con su propio tfstate. <code>terraform workspace select prod</code> cambia al workspace de producción. Dentro del código: <code>terraform.workspace</code> retorna el nombre actual, útil para nombrar recursos. Alternativa más robusta: directorios separados por ambiente con módulos compartidos.'},
+{cat:'tf',q:'¿Qué es un `data source` en Terraform?',opts:['Un bloque que permite leer información de recursos existentes SIN crearlos, para usarla en la configuración','Una fuente externa de secretos','Un tipo de módulo de solo lectura','Un recurso de base de datos gestionado por Terraform'],ans:0,exp:'Los <strong>data sources</strong> (<code>data "aws_ami" "ubuntu"</code>) leen datos de la infraestructura existente o de APIs externas sin crear recursos. Casos de uso: obtener la última AMI de Ubuntu, leer un Secret de AWS Secrets Manager, obtener el ID de una VPC existente, leer certificados de ACM. La información se referencia como <code>data.aws_ami.ubuntu.id</code>. Es la forma idiomática de conectar Terraform con recursos no gestionados por el mismo proyecto.'},
+{cat:'git',q:'¿Qué hace `git rebase main` estando en una feature branch?',opts:['Fusiona main en la feature branch creando un merge commit','Crea un nuevo branch desde main','Reescribe los commits de la feature branch sobre el tip de main, resultando en un historial lineal','Aplica los commits de main sobre la feature branch'],ans:2,exp:'<strong>git rebase</strong> "mueve" la base de la feature branch al estado actual de main. Toma cada commit de tu branch, lo desmonta, actualiza la base, y re-aplica los commits uno a uno. El resultado: historial lineal sin merge commits. Es el flujo estándar en equipos que prefieren historial limpio. Importante: solo hacer rebase de commits que NO han sido pusheados a ramas compartidas (reescribe el historial).'},
+{cat:'git',q:'¿Qué hace `git cherry-pick <commit-hash>`?',opts:['Copia el contenido del commit a staging sin commitear','Revierte los cambios de un commit específico','Selecciona commits para hacer squash','Aplica los cambios de un commit específico al branch actual, creando un nuevo commit equivalente'],ans:3,exp:'<strong>git cherry-pick</strong> es la herramienta de "extraer un commit específico y aplicarlo aquí". Casos de uso: aplicar un hotfix de producción a otras ramas de versiones sin hacer merge completo, traer una feature específica sin traer toda la rama, o reconstruir un branch seleccionando commits específicos. Crea un nuevo commit con el mismo diff pero diferente hash (nuevo parent commit).'},
+{cat:'git',q:'¿Qué es GitOps y cuál es su principio fundamental?',opts:['Un enfoque donde Git es la única fuente de verdad para la infraestructura y aplicaciones; los cambios se aplican mediante reconciliación automática desde el repositorio','Una metodología de gestión de equipos Git','Un estándar de commits y branching','Una herramienta específica de CI/CD'],ans:0,exp:'<strong>GitOps</strong> aplica el flujo de trabajo de Git al ops: todo el estado deseado (K8s manifests, Helm charts, configuraciones) vive en Git. Un agente (ArgoCD, Flux) observa el repo y reconcilia automáticamente el cluster con el estado en Git. Beneficios: auditabilidad (cada cambio es un commit), rollback trivial (git revert), separación de concerns, y pull-based deployment (más seguro que push). Es el modelo de Whitestack para despliegues en telcos.'},
+{cat:'git',q:'¿Cuál es la diferencia entre `git merge` y `git rebase`?',opts:['merge crea un commit de fusión preservando el historial divergente; rebase reescribe los commits sobre el target resultando en historial lineal','Son idénticos en resultado','merge es más rápido que rebase','rebase solo funciona en branches locales'],ans:0,exp:'<strong>git merge</strong>: preserva el historial real de cómo ocurrió el desarrollo. Crea un "merge commit" que une dos líneas de historial. Mejor para ramas de larga vida. <strong>git rebase</strong>: reescribe el historial para que parezca lineal. Mejor para feature branches cortos. La regla de oro: nunca rebase ramas públicas (main, develop) porque reescribe el historial que otros ya tienen.'},
+{cat:'git',q:'¿Qué hace `git stash` y cuándo se usa?',opts:['Elimina permanentemente cambios no commiteados','Guarda temporalmente cambios en un stack sin commitear, dejando el working directory limpio','Crea un backup del repositorio','Comprime el historial del repositorio'],ans:1,exp:'<strong>git stash</strong> guarda cambios del working directory y staging en una pila temporal. Útil cuando necesitas cambiar de rama urgentemente sin commitear trabajo incompleto. <code>git stash push -m "WIP: feature X"</code> guarda con nombre. <code>git stash list</code> ver la pila. <code>git stash pop</code> restaura y elimina el stash más reciente. <code>git stash apply stash@{2}</code> aplica uno específico sin eliminarlo del stack.'},
+{cat:'git',q:'¿Qué hace `git reset --hard HEAD~1`?',opts:['Deshace el último commit manteniendo los cambios en staging','Deshace el último commit y ELIMINA PERMANENTEMENTE los cambios del working directory','Crea una copia del commit anterior','Mueve el HEAD al commit anterior sin cambiar archivos'],ans:1,exp:'<strong>git reset --hard</strong> mueve HEAD y la rama al commit especificado y DESCARTA todos los cambios posteriores (staged + unstaged). Es destructivo e irreversible (los commits "huérfanos" se borran con el garbage collector). <code>HEAD~1</code> = un commit atrás. Comparación: <code>--soft</code> mantiene cambios en staging, <code>--mixed</code> (default) mantiene cambios en working dir. Para deshacer sin destruir historial: preferir <code>git revert</code>.'},
+{cat:'git',q:'En un pipeline GitOps con ArgoCD, ¿qué es un "Application"?',opts:['Una aplicación de terceros instalada en el cluster','Un recurso CRD de ArgoCD que define qué repositorio Git sincronizar con qué namespace/cluster','Un tipo de Helm chart gestionado por ArgoCD','Un repositorio Git especial para ArgoCD'],ans:1,exp:'Un <strong>ArgoCD Application</strong> (CRD) define: (1) el source: repositorio Git + path + branch/tag, (2) el destination: cluster + namespace, (3) la política de sync (manual vs automático), y (4) la estrategia de pruning. ArgoCD monitorea continuamente que el cluster refleje exactamente el estado del repo. Un "App of Apps" pattern usa una Application que gestiona otras Applications, escalando GitOps a múltiples servicios.'},
+{cat:'git',q:'¿Qué hace `git log --oneline --graph --decorate`?',opts:['Lista solo los commits del autor actual','Filtra el log por decoraciones de commit','Muestra los archivos modificados en cada commit','Muestra el historial de commits como un grafo ASCII con referencias (branches, tags) en una línea por commit'],ans:3,exp:'Esta combinación de flags es el estándar para visualizar el historial de un repositorio: <code>--oneline</code>: un commit por línea (hash corto + mensaje), <code>--graph</code>: dibuja el grafo de branches con ASCII art, <code>--decorate</code>: muestra las referencias (HEAD, main, origin/main, tags). Agregar <code>--all</code> muestra todos los branches remotos. Es el equivalente a la vista de "Network" en GitHub/GitLab.'},
+{cat:'git',q:'¿Qué es un `git hook` y cómo se usa en automatización?',opts:['Scripts que Git ejecuta automáticamente antes o después de operaciones (commit, push, merge), usados para validación y automatización local','Un mecanismo de webhook para integración con CI/CD externo','Un tipo especial de tag en Git','Una estrategia de branching para automatización'],ans:0,exp:'Los <strong>git hooks</strong> son scripts ejecutables en <code>.git/hooks/</code> que se activan en momentos específicos. Hooks de cliente: <code>pre-commit</code> (lint, tests, secretos), <code>commit-msg</code> (validar formato del mensaje), <code>pre-push</code> (ejecutar tests antes de push). Hooks de servidor: <code>pre-receive</code> (política de branches), <code>post-receive</code> (trigger deployments). Herramientas como <strong>Husky</strong> o <strong>pre-commit</strong> gestionan hooks en repositorios compartidos.'},
+{cat:'git',q:'¿Qué es un `git tag` y qué tipos existen?',opts:['Una referencia nombrada a un commit específico; los lightweight tags son solo punteros y los annotated tags incluyen metadata firmable (autor, fecha, mensaje)','Un tipo de branch especial que no acepta commits','Una etiqueta que se aplica a archivos específicos','Un mecanismo de control de acceso por commit'],ans:0,exp:'Los <strong>tags</strong> marcan puntos específicos del historial (releases). <strong>Lightweight tag</strong>: <code>git tag v1.0.0</code>, solo un puntero al commit. <strong>Annotated tag</strong>: <code>git tag -a v1.0.0 -m "Release 1.0"</code>, objeto Git completo con metadata y puede ser firmado con GPG (<code>-s</code>). En GitOps y CD: los pipelines se activan cuando se pushea un tag semántico (<code>v*</code>) para generar releases reproducibles.'}
+]
+
+// State
+let questions = [];
+let currentQ = 0;
+let answered = false;
+let answers = []; // {qIndex, userAns, correct, q}
+let startTime = null;
+let timerInterval = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildCatGrid() {
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = CATEGORIES.map(c => `
+    <div class="cat-card">
+      <div class="cat-header">
+        <span class="cat-name">${c.name}</span>
+        <span class="cat-pct">${c.pct}%</span>
+      </div>
+      <div class="cat-questions">${c.count} preguntas</div>
+      <div class="cat-bar"><div class="cat-bar-fill" style="width:${c.pct}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function startExam() {
+  questions = shuffle(QUESTIONS_RAW);
+  currentQ = 0;
+  answers = [];
+  answered = false;
+  startTime = Date.now();
+
+  document.getElementById('q-counter').style.display = '';
+  document.getElementById('timer-badge').style.display = '';
+  timerInterval = setInterval(updateTimer, 1000);
+
+  showScreen('exam-screen');
+  renderQuestion();
+}
+
+function updateTimer() {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(elapsed / 60).toString().padStart(2,'0');
+  const s = (elapsed % 60).toString().padStart(2,'0');
+  document.getElementById('timer-badge').textContent = `⏱ ${m}:${s}`;
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const total = questions.length;
+  answered = false;
+
+  // Progress
+  document.getElementById('progress-bar').style.width = `${(currentQ / total) * 100}%`;
+  document.getElementById('q-counter').textContent = `Q ${currentQ + 1}/${total}`;
+
+  // Category tag
+  const cat = CATEGORIES.find(c => c.id === q.cat);
+  document.getElementById('category-tag-wrap').innerHTML =
+    `<span class="category-tag ${cat.cssClass}">${cat.name}</span>`;
+
+  // Question
+  document.getElementById('q-number').textContent = `Pregunta ${currentQ + 1} de ${total}`;
+  document.getElementById('q-text').innerHTML = q.q;
+
+  // Code block
+  const codeBlock = document.getElementById('q-code-block');
+  if (q.code) {
+    codeBlock.textContent = q.code;
+    codeBlock.style.display = '';
+  } else {
+    codeBlock.style.display = 'none';
+  }
+
+  // Options
+  const letters = ['A','B','C','D'];
+  const optsList = document.getElementById('options-list');
+  optsList.innerHTML = q.opts.map((opt, i) => `
+    <li class="option-item" onclick="selectAnswer(${i})">
+      <span class="option-letter">${letters[i]}</span>
+      <span class="option-text">${opt}</span>
+    </li>
+  `).join('');
+
+  // Explanation
+  const expBox = document.getElementById('explanation-box');
+  expBox.className = 'explanation-box';
+
+  // Next btn
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.className = 'next-btn';
+  nextBtn.textContent = currentQ === questions.length - 1 ? 'Finalizar Examen ✓' : 'Siguiente Pregunta →';
+  if (currentQ === questions.length - 1) nextBtn.classList.add('finish');
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[currentQ];
+  const isCorrect = idx === q.ans;
+  const items = document.querySelectorAll('.option-item');
+
+  items.forEach((item, i) => {
+    item.classList.add('disabled');
+    if (i === q.ans) item.classList.add('correct');
+    if (i === idx && !isCorrect) item.classList.add('wrong');
+    if (i === idx && isCorrect) item.classList.add('selected');
+  });
+
+  // Explanation
+  const expBox = document.getElementById('explanation-box');
+  expBox.classList.add('show');
+  expBox.classList.add(isCorrect ? 'correct-exp' : 'wrong-exp');
+  document.getElementById('exp-icon').textContent = isCorrect ? '✅' : '❌';
+  const expTitle = document.getElementById('exp-title');
+  expTitle.textContent = isCorrect ? '¡Correcto! — Explicación del Profesor' : 'Incorrecto — Explicación del Profesor';
+  expTitle.className = 'exp-title ' + (isCorrect ? 'correct-title' : 'wrong-title');
+  document.getElementById('exp-text').innerHTML = q.exp;
+
+  // Next
+  document.getElementById('next-btn').classList.add('show');
+
+  // Store answer
+  answers.push({ qIndex: currentQ, userAns: idx, correct: isCorrect, q });
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    finishExam();
+  } else {
+    renderQuestion();
+    // Scroll to top
+    document.getElementById('exam-screen').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function finishExam() {
+  clearInterval(timerInterval);
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('q-counter').style.display = 'none';
+
+  const totalTime = Math.floor((Date.now() - startTime) / 1000);
+  const totalCorrect = answers.filter(a => a.correct).length;
+  const totalWrong = answers.length - totalCorrect;
+  const pct = Math.round((totalCorrect / answers.length) * 100);
+
+  // Score circle
+  const deg = (pct / 100) * 360;
+  document.getElementById('score-circle').style.setProperty('--score-deg', deg + 'deg');
+  document.getElementById('score-pct').textContent = pct + '%';
+
+  // Verdict
+  let verdict = '';
+  if (pct >= 90) verdict = '🏆 Nivel Expert — Listo para el cargo';
+  else if (pct >= 75) verdict = '✅ Nivel Senior — Muy buen desempeño';
+  else if (pct >= 60) verdict = '📈 Nivel Mid — Buen avance, refuerza puntos débiles';
+  else verdict = '📚 Nivel Junior — Se recomienda profundizar el estudio';
+  document.getElementById('results-verdict').textContent = verdict;
+
+  document.getElementById('stat-correct').textContent = totalCorrect;
+  document.getElementById('stat-wrong').textContent = totalWrong;
+  document.getElementById('stat-time').textContent = Math.ceil(totalTime / 60);
+
+  // Category results
+  const catListEl = document.getElementById('cat-results-list');
+  catListEl.innerHTML = CATEGORIES.map(cat => {
+    const catAnswers = answers.filter(a => a.q.cat === cat.id);
+    if (!catAnswers.length) return '';
+    const catCorrect = catAnswers.filter(a => a.correct).length;
+    const catPct = Math.round((catCorrect / catAnswers.length) * 100);
+    const barClass = catPct >= 80 ? 'bar-excellent' : catPct >= 60 ? 'bar-good' : catPct >= 40 ? 'bar-avg' : 'bar-poor';
+    const pctColor = catPct >= 80 ? 'var(--green-glow)' : catPct >= 60 ? 'var(--blue)' : catPct >= 40 ? 'var(--yellow)' : 'var(--red-light)';
+    return `
+      <div class="cat-result-row">
+        <span class="cat-result-name">${cat.name}</span>
+        <div class="cat-result-bar-wrap">
+          <div class="cat-result-bar">
+            <div class="cat-result-bar-fill ${barClass}" style="width:${catPct}%"></div>
+          </div>
+        </div>
+        <span class="cat-result-pct" style="color:${pctColor}">${catPct}%</span>
+      </div>
+    `;
+  }).join('');
+
+  showScreen('results-screen');
+}
+
+function showReview() {
+  const wrongAnswers = answers.filter(a => !a.correct);
+  const reviewList = document.getElementById('review-list');
+  const letters = ['A','B','C','D'];
+
+  if (!wrongAnswers.length) {
+    reviewList.innerHTML = '<div style="text-align:center;color:var(--green-glow);font-size:18px;padding:40px">🎉 ¡Sin errores! Puntuación perfecta.</div>';
+  } else {
+    reviewList.innerHTML = wrongAnswers.map((a, i) => {
+      const q = a.q;
+      const cat = CATEGORIES.find(c => c.id === q.cat);
+      return `
+        <div class="review-item">
+          <div class="review-item-header">
+            <span class="review-q-num">Pregunta ${a.qIndex + 1}</span>
+            <span class="category-tag ${cat.cssClass}" style="margin:0">${cat.name}</span>
+          </div>
+          <div class="review-q-text">${q.q}</div>
+          <div class="review-answers">
+            <div class="review-answer user-wrong">
+              <div class="review-answer-label">Tu respuesta:</div>
+              ${letters[a.userAns]}. ${q.opts[a.userAns]}
+            </div>
+            <div class="review-answer correct-ans">
+              <div class="review-answer-label">Respuesta correcta:</div>
+              ${letters[q.ans]}. ${q.opts[q.ans]}
+            </div>
+          </div>
+          <div class="review-exp">📘 <strong>Explicación:</strong> ${q.exp}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  showScreen('review-screen');
+}
+
+function showResults() { showScreen('results-screen'); }
+
+function restartExam() {
+  document.getElementById('q-counter').style.display = 'none';
+  document.getElementById('timer-badge').style.display = 'none';
+  document.getElementById('timer-badge').textContent = '⏱ 0:00';
+  document.getElementById('progress-bar').style.width = '0%';
+  clearInterval(timerInterval);
+  showScreen('welcome-screen');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  el.classList.remove('screen-fade');
+  void el.offsetWidth;
+  el.classList.add('screen-fade');
+  window.scrollTo(0, 0);
+}
+
+// Init
+buildCatGrid();
+</script>
+</body>
+</html>
